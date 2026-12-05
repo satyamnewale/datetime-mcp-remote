@@ -1,191 +1,196 @@
 # Date-Time MCP Server
 
-A Model Context Protocol (MCP) server that provides AI assistants with structured date, time, timezone, and date calculation capabilities.
+A reusable **Date-Time Model Context Protocol (MCP) server** that gives AI assistants and applications reliable access to date, time, timezone, and calendar calculations.
 
-Built with Python 3.13 and FastMCP, this project exposes reusable date-time utilities through MCP tools. It is designed to act as a shared date-time service that can be integrated with other MCP servers, AI agents, and applications.
+Built using Python 3.13 and FastMCP, the server exposes structured date-time operations as MCP tools. It can be used locally through STDIO, connected to supported MCP clients, or deployed as a remote HTTP MCP service.
 
-The server follows a modular, service-based architecture, separating MCP tool definitions, date-time operations, timezone handling, validation, configuration, and error handling.
+The project is designed to be reusable across AI agents, scheduling systems, automation workflows, and applications that need accurate date-time operations.
+
+## Table of Contents
+
+- [Features](#-features)
+- [Architecture](#-architecture)
+- [Available MCP Tools](#-available-mcp-tools)
+- [Technology Stack](#-technology-stack)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [Configuration](#-configuration)
+- [Integration Guide](#-integration-guide)
+  - [1. Clone and Run Locally](#1-clone-and-run-locally)
+  - [2. Claude Desktop](#2-claude-desktop)
+  - [3. OpenAI Codex](#3-openai-codex)
+  - [4. Custom AI Agent](#4-custom-ai-agent)
+- [Local STDIO vs Remote HTTP](#-local-stdio-vs-remote-http)
+- [Using the Tools](#-using-the-tools)
+- [Testing](#-testing)
+- [Continuous Integration](#-continuous-integration)
+- [Error Handling](#-error-handling)
+- [Security](#-security)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ## ✨ Features
 
-- **Current Date and Time** — Retrieve the current date, time, weekday, timezone, and UTC offset.
-- **Timezone Information** — Retrieve timezone details, UTC offset, abbreviation, and daylight-saving information.
-- **Relative Date Calculation** — Calculate dates in the past or future using days, weeks, months, and years.
-- **Relative Date-Time Calculation** — Calculate past or future date-times using seconds, minutes, hours, days, and weeks.
-- **Previous and Next Dates** — Retrieve a specified number of previous or upcoming dates.
-- **Weekly Date Calculation** — Retrieve all seven dates belonging to a particular week.
-- **Date Range Calculation** — Calculate the duration and details of a date range.
-- **Natural Language Date Parsing** — Convert expressions such as "tomorrow at 5 PM" into structured date-time values.
-- **Monthly Date Retrieval** — Retrieve all dates belonging to a specified month.
-- **Date Difference** — Calculate the difference between two dates.
-- **Time Difference** — Calculate elapsed time between two date-time values.
-- **Timezone-Aware Operations** — Perform date-time operations using IANA timezone identifiers.
-- **Input Validation** — Validate dates, times, timezones, units, and calculation ranges.
-- **Centralized Error Handling** — Handle expected validation errors and log unexpected tool failures.
-- **Automated CI** — Run the test suite automatically through GitHub Actions.
+### Date and Time
+- Retrieve the current date, time, weekday, timezone, and UTC offset.
+- Retrieve current date and current time independently.
+- Perform timezone-aware date-time operations.
+- Retrieve timezone information, including UTC offset and daylight-saving status.
 
-## 🛠️ Tech Stack
+### Date Calculations
+- Calculate past and future dates using days, weeks, months, and years.
+- Calculate relative date-times using seconds, minutes, hours, days, and weeks.
+- Retrieve previous and upcoming dates.
+- Retrieve all seven dates belonging to a particular week.
+- Find the Nth occurrence of a weekday after a reference date.
+- Retrieve every date within a specified month.
+- Calculate date-range duration and information.
+- Calculate differences between dates and date-times.
 
-| Technology / Library | Purpose |
-|---|---|
-| Python 3.13 | Core implementation |
-| Model Context Protocol (MCP) | Exposes date-time functionality to AI assistants |
-| FastMCP | MCP server and tool registration |
-| `datetime` | Date and time manipulation |
-| `calendar` | Month and calendar calculations |
-| `zoneinfo` | IANA timezone handling |
-| `python-dateutil` | Relative date calculations, including months and years |
-| `dateparser` | Natural language date-time parsing |
-| `tzdata` | Timezone database support, particularly on Windows |
-| `pydantic` | Input models and data validation |
-| `pydantic-settings` | Environment-based configuration |
-| `uv` | Python project and dependency management |
-| `pytest` | Automated testing |
-| `pytest-mock` | Mocking dependencies during tests |
-| `pytest-asyncio` | Asynchronous testing |
-| `freezegun` | Controlling system time during tests |
-| `pytest-cov` | Test coverage reporting |
+### Natural Language Processing
+- Parse natural-language date-time expressions into structured values.
+- Support expressions such as `tomorrow at 5 PM`, `next Monday`, and `3 days from now`.
+
+### Reliability
+- Validate dates, times, IANA timezones, units, and calculation ranges.
+- Use configurable operation limits.
+- Centralized error handling.
+- Automated unit, service, model, and integration tests.
+- GitHub Actions continuous integration.
 
 ## 🧠 Architecture
 
+The project uses a layered, service-oriented architecture.
+
 ```text
-                 AI Assistant / MCP Client
+                  MCP CLIENT / AI AGENT
                             |
-                       MCP Tool Calls
                             |
-                            v
-                    FastMCP Server
-                       server.py
+                    MCP Tool Requests
                             |
                             v
-                     MCP Tool Layer
-                    (14 MCP Tools)
-                            |
-       +--------------------+--------------------+
-       |                    |                    |
-       v                    v                    v
-  Current Date          Timezone             Relative Date
-   Services             Service                Service
-       |                    |                    |
-       +--------------------+--------------------+
-                            |
-             +--------------+--------------+
-             |              |              |
-             v              v              v
-         Date Range      Date Parser     Difference
-          Service         Service        Services
-             |              |              |
-             +--------------+--------------+
+                  +-------------------+
+                  |   FastMCP Server  |
+                  |     server.py     |
+                  +-------------------+
                             |
                             v
-                      Utility Layer
+                  +-------------------+
+                  |    MCP Tool Layer |
+                  |    15 Tools       |
+                  +-------------------+
                             |
-       +--------------------+--------------------+
-       |                    |                    |
-       v                    v                    v
-  DateTime Utils      Timezone Utils        Validators
-       |                    |                    |
-       +--------------------+--------------------+
-                            |
-                            v
-                     Python Libraries
-                            |
-                            v
-                   Structured Responses
+          +-----------------+-----------------+
+          |                 |                 |
+          v                 v                 v
+   Current Date/Time   Timezone Services   Date Calculation
+          |                 |                 |
+          +-----------------+-----------------+
                             |
                             v
-                    AI Assistant / MCP
+                  +-------------------+
+                  |   Service Layer   |
+                  +-------------------+
+                            |
+                            v
+                  +-------------------+
+                  |    Utility Layer  |
+                  | Validation        |
+                  | Formatting        |
+                  | Timezone Helpers  |
+                  | Error Handling    |
+                  +-------------------+
+                            |
+                            v
+                  +-------------------+
+                  | Python Libraries  |
+                  +-------------------+
+                            |
+                            v
+                  Structured Responses
+                            |
+                            v
+                     MCP CLIENT
 ```
 
-### Architecture Explanation
+### Architecture Responsibilities
 
-The server uses a layered architecture.
+| Layer | Responsibility |
+|---|---|
+| MCP Layer | Exposes date-time functionality through MCP tools |
+| Service Layer | Implements date-time business logic |
+| Utility Layer | Handles formatting, validation, timezone operations, and common helpers |
+| Model Layer | Defines input structures and validation using Pydantic |
+| Configuration Layer | Manages timezone defaults, output formats, and operation limits |
+| Error Handling | Converts expected failures into meaningful tool errors and safely handles unexpected failures |
 
-1. **MCP Layer:** Exposes date-time operations as individual MCP tools through FastMCP.
-2. **Service Layer:** Handles date-time calculations and business logic.
-3. **Utility Layer:** Provides reusable functions for date calculations, timezone conversions, formatting, validation, and error handling.
-4. **Configuration Layer:** Manages default timezone, date formats, time formats, and operation limits.
-5. **Model Layer:** Defines structured input schemas using Pydantic.
-
-The MCP server does not maintain email history, calendar events, or user activity. It provides stateless date-time operations that other MCP servers and AI agents can reuse.
+The server is stateless with respect to user activity. It does not store calendar events, email history, or personal schedules.
 
 ## 🔧 Available MCP Tools
 
-The server currently provides 14 MCP tools.
+The server exposes the following date-time tools.
 
 | # | Tool | Description |
 |---|---|---|
-| 1 | `get_current_datetime` | Retrieve the current date and time for a specified timezone. |
-| 2 | `get_current_date` | Retrieve today's date and weekday for a specified timezone. |
-| 3 | `get_current_time` | Retrieve the current local time and UTC offset. |
-| 4 | `get_timezone_info` | Retrieve timezone name, UTC offset, abbreviation, and daylight-saving information. |
-| 5 | `calculate_relative_date` | Calculate a past or future date using days, weeks, months, and years. |
-| 6 | `calculate_relative_datetime` | Calculate a past or future datetime using seconds, minutes, hours, days, and weeks. |
-| 7 | `get_previous_n_days` | Retrieve a specified number of previous dates, excluding today. |
-| 8 | `get_next_n_days` | Retrieve a specified number of upcoming dates, excluding today. |
-| 9 | `get_week_dates` | Retrieve all seven dates belonging to a specified week. |
-| 10 | `get_date_range` | Calculate date range details and duration. |
-| 11 | `parse_natural_datetime` | Convert natural-language date-time expressions into structured values. |
-| 12 | `get_month_dates` | Retrieve all dates belonging to a specified month and year. |
-| 13 | `calculate_date_difference` | Calculate the difference between two dates. |
-| 14 | `calculate_time_difference` | Calculate elapsed time between two datetime values. |
+| 1 | `get_current_datetime` | Get current date and time for a specified IANA timezone |
+| 2 | `get_current_date` | Get today's date and weekday |
+| 3 | `get_current_time` | Get the current local time and UTC offset |
+| 4 | `get_timezone_info` | Retrieve timezone, UTC offset, abbreviation, and daylight-saving information |
+| 5 | `calculate_relative_date` | Calculate a date in the past or future using days, weeks, months, or years |
+| 6 | `calculate_relative_datetime` | Calculate a past or future date-time using seconds, minutes, hours, days, or weeks |
+| 7 | `get_previous_n_days` | Retrieve a specified number of previous dates, excluding today |
+| 8 | `get_next_n_days` | Retrieve a specified number of upcoming dates, excluding today |
+| 9 | `get_week_dates` | Retrieve all seven dates for a given week |
+| 10 | `get_nth_weekday` | Find the Nth occurrence of a weekday after a reference date |
+| 11 | `get_date_range` | Calculate details and duration for a date range |
+| 12 | `parse_natural_datetime` | Convert natural-language date-time expressions into structured date-time values |
+| 13 | `get_month_dates` | Retrieve all dates belonging to a specified month |
+| 14 | `calculate_date_difference` | Calculate the difference between two dates |
+| 15 | `calculate_time_difference` | Calculate elapsed time between two date-time values |
 
-### Tool Usage Examples
-
-**1. Current date and time**
-
-```text
-Get the current date and time in Asia/Kolkata.
-```
-
-**2. Relative date calculation**
+### Example Requests
 
 ```text
+What is the current time in Tokyo?
+
 Calculate the date 3 months from today.
-```
 
-**3. Previous dates**
-
-```text
 Get the previous 7 dates.
+
+Show all dates for the week containing 2026-11-05.
+
+Find the second Friday after 2026-11-05.
+
+Convert "next Monday at 10 AM" into a date and time.
+
+Calculate the number of days between 2026-11-05 and 2026-12-05.
 ```
 
-**4. Weekly dates**
+For scheduling or other important operations, the consuming application should verify ambiguous natural-language interpretations before using the result.
 
-```text
-Get all dates for the week containing 2026-11-05.
-```
+## 🛠️ Technology Stack
 
-**5. Natural-language parsing**
-
-```text
-Tomorrow at 5 PM
-Next Monday at 10 AM
-3 days from now
-Next month
-```
-
-**6. Date difference**
-
-```text
-Calculate the number of days between
-2026-11-05 and 2026-12-05.
-```
-
-**7. Time difference**
-
-```text
-Calculate the time difference between
-2026-11-05T10:00:00+05:30 and
-2026-11-05T12:00:00+05:30.
-```
-
-Natural-language parsing can be ambiguous. Applications performing important operations, such as creating calendar events, should confirm ambiguous date-time interpretations before executing them.
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Core implementation |
+| FastMCP | MCP server and tool registration |
+| Model Context Protocol | Standardized communication with MCP clients |
+| `datetime` | Date-time manipulation |
+| `calendar` | Calendar and month operations |
+| `zoneinfo` | IANA timezone handling |
+| `python-dateutil` | Calendar-aware relative date calculations |
+| `dateparser` | Natural-language date-time parsing |
+| `tzdata` | Timezone database support |
+| Pydantic | Input validation and structured models |
+| Pydantic Settings | Environment-based configuration |
+| uv | Dependency and environment management |
+| Pytest | Testing |
+| Freezegun | Controlling time during tests |
 
 ## 📁 Project Structure
 
 ```text
-datetime-mcp/
+datetime-mcp-remote/
 │
 ├── .github/
 │   └── workflows/
@@ -230,105 +235,56 @@ datetime-mcp/
 └── README.md
 ```
 
-### Folder Responsibilities
-
-| Folder / File | Responsibility |
-|---|---|
-| `config/` | Application configuration |
-| `settings.py` | Default timezone, date/time formats, and operation limits |
-| `models/` | Pydantic input models |
-| `datetime_model.py` | Date-time input schemas and validation |
-| `services/` | Core date-time business logic |
-| `current_datetime.py` | Current date and time retrieval |
-| `timezone_service.py` | Timezone information |
-| `relative_date.py` | Relative date and weekly date calculations |
-| `relative_datetime.py` | Relative datetime calculations |
-| `date_range.py` | Date range operations |
-| `date_parser.py` | Natural-language date parsing |
-| `month_service.py` | Monthly date retrieval |
-| `date_difference.py` | Date difference calculations |
-| `time_difference.py` | Elapsed time calculations |
-| `utils/` | Shared date-time helper functions |
-| `datetime_utils.py` | Date and datetime calculations |
-| `timezone_utils.py` | Timezone handling and conversion |
-| `validator.py` | Input and range validation |
-| `formatters.py` | Structured date-time formatting |
-| `error_handler.py` | Centralized MCP tool error handling |
-| `tests/unit/` | Utility unit tests |
-| `tests/services/` | Service-level tests |
-| `tests/models/` | Pydantic model tests |
-| `tests/integration/` | MCP server integration and schema tests |
-| `tests/conftest.py` | Shared pytest fixtures |
-| `server.py` | FastMCP server and tool definitions |
-| `.github/workflows/ci.yml` | GitHub Actions CI workflow |
-
 ## 🚀 Getting Started
 
 ### Prerequisites
 
 - Python 3.13
+- Git
 - [uv](https://docs.astral.sh/uv/)
-- [Git](https://git-scm.com/)
 - Windows, Linux, or macOS
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/satyamnewale/datetime-mcp.git
+git clone https://github.com/satyamnewale/datetime-mcp-remote.git
 
-cd datetime-mcp
+cd datetime-mcp-remote
 ```
 
 ### 2. Install Dependencies
 
-The repository includes `uv.lock` for reproducible dependency installation.
-
-Run:
+Install the locked dependencies:
 
 ```bash
 uv sync --locked --dev
 ```
 
-This creates the project environment and installs the locked runtime and development dependencies.
-
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the project root using `.env.example` as a reference.
+Create an environment file:
 
-Example:
-
-```env
-DEFAULT_TIMEZONE=Asia/Kolkata
-
-DEFAULT_DATE_FORMAT=%Y-%m-%d
-DEFAULT_TIME_FORMAT=%H:%M:%S
-
-WEEK_STARTS_ON=0
-
-MAX_DATE_RANGE_DAYS=366
-MAX_LIST_DAYS=366
+```bash
+cp .env.example .env
 ```
 
-### Configuration Options
+On Windows PowerShell:
 
-| Variable | Description | Default |
-|---|---|---|
-| `DEFAULT_TIMEZONE` | Default IANA timezone | `Asia/Kolkata` |
-| `DEFAULT_DATE_FORMAT` | Date output format | `%Y-%m-%d` |
-| `DEFAULT_TIME_FORMAT` | Time output format | `%H:%M:%S` |
-| `WEEK_STARTS_ON` | First day of week (0 = Monday, 6 = Sunday) | `0` |
-| `MAX_DATE_RANGE_DAYS` | Maximum permitted date range | `366` |
-| `MAX_LIST_DAYS` | Maximum permitted date list size | `366` |
+```powershell
+Copy-Item .env.example .env
+```
 
-Keep environment-specific configuration in `.env`. Do not commit this file to GitHub.
+Edit `.env` to configure the server.
 
-## ▶️ Running the MCP Server
+### 4. Run the Server
 
-Run the following command from the project root:
+Start the local MCP server:
 
 ```bash
 uv run fastmcp run server.py --transport stdio
 ```
+
+The server is now available for an MCP client to launch and communicate with through STDIO.
 
 To inspect the server during development:
 
@@ -336,11 +292,409 @@ To inspect the server during development:
 uv run fastmcp dev server.py
 ```
 
-The server uses STDIO transport, allowing an MCP client to launch the local process and communicate with it.
+## ⚙️ Configuration
+
+The `.env.example` file contains the available configuration settings.
+
+| Variable | Description | Default |
+|---|---|---|
+| `DEFAULT_TIMEZONE` | Default IANA timezone | `Asia/Kolkata` |
+| `DEFAULT_DATE_FORMAT` | Date output format | `%Y-%m-%d` |
+| `DEFAULT_TIME_FORMAT` | Time output format | `%H:%M:%S` |
+| `WEEK_STARTS_ON` | First day of the week (Monday = 0) | `0` |
+| `MAX_DATE_RANGE_DAYS` | Maximum permitted date range | `366` |
+| `MAX_LIST_DAYS` | Maximum number of dates in a list operation | `366` |
+| `MAX_RELATIVE_DATE_AMOUNT` | Maximum relative calendar units | `10000` |
+| `MAX_RELATIVE_DATETIME_SECONDS` | Maximum relative elapsed-time duration | `315360000` |
+
+Use valid IANA timezone identifiers, for example:
+
+```env
+DEFAULT_TIMEZONE=Asia/Kolkata
+```
+
+Other examples:
+
+```text
+UTC
+Europe/Berlin
+America/New_York
+Asia/Tokyo
+```
+
+**Note:** `WEEK_STARTS_ON` uses Python weekday numbering: Monday is `0` and Sunday is `6`.
+
+## 🔌 Integration Guide
+
+There are two ways to run this project:
+
+1. **Local deployment:** The client launches the server on your computer using STDIO.
+2. **Remote deployment:** The client connects to an independently hosted HTTP MCP endpoint.
+
+The repository can be cloned and used locally without relying on a public server. For remote access, deploy the server on your own hosting infrastructure or use a remote endpoint supplied by the deployment operator.
+
+### 1. Clone and Run Locally
+
+This option is recommended if you want to own and operate your MCP server.
+
+#### Step 1: Clone and Install
+
+```bash
+git clone https://github.com/satyamnewale/datetime-mcp-remote.git
+
+cd datetime-mcp-remote
+
+uv sync --locked --dev
+```
+
+#### Step 2: Configure
+
+Create `.env` and choose your default timezone.
+
+#### Step 3: Start the MCP Server
+
+```bash
+uv run fastmcp run server.py --transport stdio
+```
+
+#### Step 4: Connect an MCP Client
+
+Configure the client with the command and working directory.
+
+```json
+{
+  "command": "uv",
+  "args": [
+    "run",
+    "--directory",
+    "/absolute/path/to/datetime-mcp-remote",
+    "fastmcp",
+    "run",
+    "server.py",
+    "--transport",
+    "stdio"
+  ]
+}
+```
+
+Replace `/absolute/path/to/datetime-mcp-remote` with the directory where you cloned the project.
+
+On Windows, use a valid Windows path, for example:
+
+```text
+C:\Users\YourUser\Projects\datetime-mcp-remote
+```
+
+If the client cannot locate `uv`, use its absolute executable path.
+
+Example:
+
+```text
+C:\Users\YourUser\.local\bin\uv.exe
+```
+
+The exact location depends on your installation.
+
+### 2. Claude Desktop
+
+Claude Desktop supports MCP integrations. You can use the locally cloned server through STDIO.
+
+#### Step 1: Install Claude Desktop
+
+Download:
+
+https://claude.com/download
+
+#### Step 2: Locate the Configuration File
+
+Open Claude Desktop settings and navigate to its developer configuration.
+
+The configuration file is generally named:
+
+```text
+claude_desktop_config.json
+```
+
+Typical Windows location:
+
+```text
+%APPDATA%\Claude\claude_desktop_config.json
+```
+
+If the file does not exist, create it.
+
+#### Step 3: Configure the Server
+
+Add the following configuration:
+
+```json
+{
+  "mcpServers": {
+    "datetime": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "C:\\Users\\YourUser\\Projects\\datetime-mcp-remote",
+        "fastmcp",
+        "run",
+        "server.py",
+        "--transport",
+        "stdio"
+      ]
+    }
+  }
+}
+```
+
+Replace the directory with your actual repository path.
+
+If necessary, replace `uv` with the absolute path to `uv.exe`.
+
+#### Step 4: Restart Claude Desktop
+
+Restart Claude Desktop after saving the configuration.
+
+The Date-Time MCP server should become available in Claude Desktop's MCP integrations.
+
+#### Step 5: Verify
+
+Try requests such as:
+
+```text
+What is the current date and time in Asia/Kolkata?
+
+Calculate the date 45 days from today.
+
+Find the third Monday after 2026-12-05.
+```
+
+### 3. OpenAI Codex
+
+Codex CLI supports MCP servers and can use their tools during coding and agent workflows.
+
+#### Step 1: Install Codex CLI
+
+Follow the official installation guide:
+
+https://developers.openai.com/codex/cli/
+
+Verify the installation:
+
+```bash
+codex --version
+```
+
+#### Step 2: Register the Local MCP Server
+
+Run:
+
+```bash
+codex mcp add datetime -- uv run --directory "C:\Users\YourUser\Projects\datetime-mcp-remote" fastmcp run server.py --transport stdio
+```
+
+Replace the directory with the actual repository location.
+
+If Codex cannot resolve `uv`, use the full path to `uv.exe`:
+
+```powershell
+codex mcp add datetime -- "C:\Users\YourUser\.local\bin\uv.exe" run --directory "C:\Users\YourUser\Projects\datetime-mcp-remote" fastmcp run server.py --transport stdio
+```
+
+#### Step 3: Verify the Connection
+
+```bash
+codex mcp list
+```
+
+#### Step 4: Start Codex
+
+```bash
+codex
+```
+
+Ask Codex to perform a date-time operation, for example:
+
+```text
+Use the datetime MCP to calculate the next 10 dates from today.
+```
+
+Official MCP configuration documentation:
+
+https://developers.openai.com/codex/mcp/
+
+### 4. Custom AI Agent
+
+You can also integrate the server into your own Python application or MCP-compatible agent.
+
+This is useful when building:
+
+- Personal AI assistants.
+- Scheduling agents.
+- Multi-agent systems.
+- Event-management applications.
+- Workflow automation agents.
+- Trip-planning systems.
+
+The MCP client connects to the server, discovers available tools, and invokes them based on the agent's requirements.
+
+#### Option A: Local STDIO Client
+
+Install the Python MCP SDK:
+
+```bash
+uv add mcp
+```
+
+Example client:
+
+```python
+import asyncio
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def main():
+    project_dir = Path(
+        r"C:\Users\YourUser\Projects\datetime-mcp-remote"
+    )
+
+    server_params = StdioServerParameters(
+        command="uv",
+        args=[
+            "run",
+            "--directory",
+            str(project_dir),
+            "fastmcp",
+            "run",
+            "server.py",
+            "--transport",
+            "stdio",
+        ],
+    )
+
+    async with stdio_client(server_params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+
+            tools = await session.list_tools()
+
+            for tool in tools.tools:
+                print(tool.name, tool.description)
+
+            result = await session.call_tool(
+                "get_current_datetime",
+                {"timezone": "Asia/Kolkata"},
+            )
+
+            print(result)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+This example uses the standard MCP Python client to launch and communicate with the local server.
+
+#### Option B: Remote HTTP Client
+
+If you deploy the server using an HTTP-compatible MCP transport, the custom client can connect to its published MCP endpoint.
+
+Conceptually:
+
+```text
+Custom AI Agent
+      |
+      v
+MCP Client
+      |
+      | HTTP / Streamable HTTP
+      v
+Remote Date-Time MCP Server
+      |
+      v
+MCP Tools
+```
+
+The client connects to the actual deployed endpoint using the MCP SDK's Streamable HTTP client transport.
+
+The endpoint URL and transport must match the deployment configuration.
+
+**Important:** A remotely accessible MCP endpoint is not created merely by cloning the repository. You must deploy the server using an HTTP transport and make it reachable over HTTPS.
+
+## 🌐 Local STDIO vs Remote HTTP
+
+| Characteristic | Local STDIO | Remote HTTP |
+|---|---|---|
+| Server location | User's machine | Remote host |
+| Process management | MCP client launches process | Hosting environment manages process |
+| Network required | Not required for local communication | Required |
+| Endpoint URL | Not required | Required |
+| Setup | Clone and configure | Deploy and configure |
+| Availability | When local process is running | When remote service is running |
+| Suitable for | Personal use and development | Shared infrastructure and hosted agents |
+
+### Local STDIO
+
+```text
+Claude Desktop / Codex / Custom Agent
+                  |
+                  | STDIO
+                  v
+          Local Python Process
+                  |
+                  v
+           FastMCP Server
+                  |
+                  v
+             MCP Tools
+```
+
+### Remote HTTP
+
+```text
+        Claude / Custom MCP Client
+                  |
+                  | HTTPS
+                  v
+           Public MCP Endpoint
+                  |
+                  v
+           Hosted FastMCP
+                  |
+                  v
+              MCP Tools
+```
+
+### Remote Hosting Options
+
+You can deploy the HTTP version on a compatible Python application host, VM, or container platform.
+
+The deployment should:
+
+1. Install the project dependencies.
+2. Start FastMCP using the HTTP transport supported by your FastMCP version.
+3. Expose the appropriate application port.
+4. Configure HTTPS through the hosting platform or reverse proxy.
+5. Publish the MCP endpoint URL.
+6. Configure health checks and application logging.
+
+You can also use a tunnel such as:
+
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+- [ngrok](https://ngrok.com/docs/)
+
+A tunnel exposes a local HTTP service to the internet. It does not automatically convert an STDIO server into an HTTP server.
+
+For a tunnel, first start the server using the appropriate HTTP transport, then expose its listening port.
+
+Do not expose a development server to the internet without considering authentication, access control, and transport security.
 
 ## 🧪 Testing
 
-The project uses pytest to test individual utilities, services, Pydantic models, and MCP tool execution.
+The project uses pytest.
 
 ### Run All Tests
 
@@ -350,470 +704,138 @@ uv run pytest -v
 
 ### Run Tests by Category
 
-**Unit tests**
-
 ```bash
 uv run pytest tests/unit -v
-```
 
-**Service tests**
-
-```bash
 uv run pytest tests/services -v
-```
 
-**Model tests**
-
-```bash
 uv run pytest tests/models -v
-```
 
-**Integration tests**
-
-```bash
 uv run pytest tests/integration -v
 ```
 
-### Run a Specific Test File
-
-```bash
-uv run pytest tests/unit/test_formatters.py -v
-```
-
-### Run Tests with Coverage
+### Run Coverage
 
 ```bash
 uv run pytest --cov=services --cov=utils --cov-report=term-missing
 ```
 
-### Testing Time-Dependent Operations
+### Test Time-Dependent Operations
 
-The project uses `freezegun` to freeze system time during tests.
-
-A shared fixture is available in `tests/conftest.py`.
-
-Example:
+The project uses Freezegun to make time-dependent tests deterministic.
 
 ```python
-import pytest
 from freezegun import freeze_time
 
-
-@pytest.fixture
-def frozen_time():
-    with freeze_time("2026-11-05 10:00:00", tz_offset=0):
-        yield
+with freeze_time("2026-11-05 10:00:00"):
+    # Execute date-time calculation tests
+    pass
 ```
-
-This makes date-time tests predictable and repeatable.
 
 ## 🔄 Continuous Integration
 
-The project uses **GitHub Actions for Continuous Integration (CI)**.
+GitHub Actions runs automated tests.
 
-The workflow is located at:
+Workflow:
+
+```text
+Push / Pull Request
+        |
+        v
+GitHub Actions
+        |
+        v
+Checkout Repository
+        |
+        v
+Setup Python 3.13
+        |
+        v
+Install uv
+        |
+        v
+Install Locked Dependencies
+        |
+        v
+Run Pytest
+        |
+        v
+Report Result
+```
+
+Workflow configuration:
 
 ```text
 .github/workflows/ci.yml
 ```
 
-### Workflow Triggers
+View executions:
 
-The CI workflow runs automatically on:
+https://github.com/satyamnewale/datetime-mcp-remote/actions
 
-- Pushes to `main`, `master`, or `develop`.
-- Pull requests targeting these branches.
-- Manual execution through `workflow_dispatch`.
-
-### CI Pipeline
-
-```text
-              GitHub Repository
-                       |
-                       v
-                 Push / PR Event
-                       |
-                       v
-                GitHub Actions
-                       |
-                       v
-                Checkout Code
-                       |
-                       v
-                Setup Python 3.13
-                       |
-                       v
-                    Setup uv
-                       |
-                       v
-              Install Dependencies
-                 uv sync --locked
-                    --dev
-                       |
-                       v
-                 Run pytest
-                       |
-               +-------+-------+
-               |               |
-               v               v
-             Passed          Failed
-               |               |
-               v               v
-          CI Success        CI Failure
-```
-
-### CI Responsibilities
-
-1. Checkout the repository.
-2. Set up Python 3.13.
-3. Install and configure uv.
-4. Install locked dependencies using `uv sync --locked --dev`.
-5. Run the complete test suite using `uv run pytest -v`.
-6. Report the execution result in GitHub Actions.
-
-**Note:** This workflow performs testing only. It does not deploy, publish, or host the MCP server.
-
-View workflow executions:
-
-https://github.com/satyamnewale/datetime-mcp/actions
+CI performs testing and does not automatically deploy the MCP service.
 
 ## ⚠️ Error Handling
 
-The project uses centralized error handling for MCP tool execution.
+The project uses centralized error handling and input validation.
 
-### Error Handling Responsibilities
-
-| Error Type | Handling |
+| Error | Handling |
 |---|---|
-| Invalid input | Pydantic model validation |
-| Invalid timezone | Meaningful validation error |
-| Invalid date/time | Date-time validation error |
-| Unsupported unit or direction | Input validation |
+| Invalid date | Date validation |
+| Invalid time | Date-time validation |
+| Invalid timezone | IANA timezone validation |
+| Unsupported unit | Input validation |
 | Invalid calculation range | Range validation |
-| Unexpected internal exception | Log details and return a generic error message |
+| Unexpected internal error | Internal logging and safe error response |
 
-### Error Handling Flow
+The server validates input before performing calculations and returns structured responses to MCP clients.
 
-```text
-             MCP Tool Call
-                   |
-                   v
-             Input Validation
-                   |
-           +-------+-------+
-           |               |
-           v               v
-         Valid           Invalid
-           |               |
-           v               v
-       Service Layer    Validation Error
-           |
-           v
-       Calculation
-           |
-     +-----+-----+
-     |           |
-     v           v
-  Success     Exception
-     |           |
-     v           v
- Structured   Error Handler
-  Response       |
-                 v
-          +------+------+
-          |             |
-          v             v
-       Expected     Unexpected
-        Error         Error
-          |             |
-          v             v
-      Meaningful    Log Internally
-       Message          |
-                        v
-                 Safe Error Message
-```
+## 🔒 Security
 
-The error handler is implemented in `utils/error_handler.py` and applied to the MCP tool functions in `server.py`.
+The date-time server does not require Google credentials or store user calendar data.
 
-Expected validation and value errors are communicated with meaningful messages. Unexpected errors are logged internally and returned to the caller as a generic internal-error message.
+Recommended practices:
 
-FastMCP also performs tool argument validation. Errors rejected by FastMCP before a tool function starts are handled by FastMCP itself.
+- Keep local configuration files out of version control where appropriate.
+- Do not expose an unauthenticated remote endpoint to untrusted networks.
+- Use HTTPS for remote deployments.
+- Apply access controls if the service is intended for private use.
+- Keep dependencies updated.
+- Avoid logging sensitive application data in consuming systems.
 
-## 📚 Date-Time Documentation
+## 🤝 Contributing
 
-### 1. Python Datetime
+Contributions are welcome.
 
-Official documentation:
-
-https://docs.python.org/3/library/datetime.html
-
-Important classes and methods:
-
-| Class / Method | Purpose |
-|---|---|
-| `date` | Represents a calendar date |
-| `time` | Represents a time of day |
-| `datetime` | Represents a date and time |
-| `timedelta` | Represents a duration |
-| `datetime.now()` | Retrieves the current datetime |
-| `datetime.fromisoformat()` | Parses ISO-formatted datetime strings |
-| `date.fromisoformat()` | Parses ISO-formatted dates |
-| `strftime()` | Formats date-time values |
-| `strptime()` | Parses formatted date-time values |
-| `astimezone()` | Converts an aware datetime to another timezone |
-
-### 2. ZoneInfo
-
-Official documentation:
-
-https://docs.python.org/3/library/zoneinfo.html
-
-Used for IANA timezone support.
-
-Important concepts:
-
-- `ZoneInfo("Asia/Kolkata")`
-- `ZoneInfo("UTC")`
-- `datetime.astimezone()`
-- UTC offsets
-- Daylight-saving time
-- Timezone-aware datetime objects
-
-### 3. Python Dateutil
-
-Official documentation:
-
-https://dateutil.readthedocs.io/
-
-Used for calendar-aware relative date calculations.
-
-Important functionality:
-
-- `relativedelta`
-- Month calculations
-- Year calculations
-- Relative date arithmetic
-- Calendar-aware date adjustments
-
-`relativedelta` is useful because adding one month is not equivalent to adding a fixed number of days.
-
-### 4. Dateparser
-
-Official documentation:
-
-https://dateparser.readthedocs.io/
-
-Used to interpret natural-language date-time expressions.
-
-Example:
-
-```python
-import dateparser
-
-result = dateparser.parse(
-    "tomorrow at 5 PM",
-    settings={
-        "TIMEZONE": "Asia/Kolkata",
-        "RETURN_AS_TIMEZONE_AWARE": True
-    }
-)
-```
-
-The parser should receive an explicit timezone and reference datetime when predictable results are required.
-
-### 5. Pydantic
-
-Official documentation:
-
-https://docs.pydantic.dev/latest/
-
-Used to define and validate structured input models.
-
-Important concepts:
-
-- `BaseModel`
-- Field validation
-- Type validation
-- Optional fields
-- Literal types
-- Field constraints
-- Model validators
-
-### 6. FastMCP
-
-Official documentation:
-
-https://gofastmcp.com/
-
-Used to create the MCP server and expose Python functions as MCP tools.
-
-Important concepts:
-
-- `FastMCP`
-- `@mcp.tool()`
-- Tool descriptions
-- Input schemas
-- STDIO transport
-- MCP client-server communication
-
-## 🔌 Codex Integration
-
-OpenAI Codex CLI can connect to local MCP servers and use their tools during development.
-
-### 1. Install Codex CLI
-
-Official documentation:
-
-https://developers.openai.com/codex/cli/
-
-Follow the official installation instructions for your operating system.
-
-Verify installation:
+1. Fork the repository.
+2. Create a feature branch.
+3. Implement your changes.
+4. Add or update tests.
+5. Run the test suite.
+6. Submit a pull request.
 
 ```bash
-codex --version
+git checkout -b feature/your-feature
+uv run pytest -v
 ```
 
-### 2. Authenticate Codex
+## 📚 References
 
-Start Codex:
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [FastMCP Documentation](https://gofastmcp.com/)
+- [Python Datetime](https://docs.python.org/3/library/datetime.html)
+- [Python ZoneInfo](https://docs.python.org/3/library/zoneinfo.html)
+- [Python Dateutil](https://dateutil.readthedocs.io/)
+- [Dateparser](https://dateparser.readthedocs.io/)
+- [uv Documentation](https://docs.astral.sh/uv/)
+- [Codex MCP Documentation](https://developers.openai.com/codex/mcp/)
 
-```bash
-codex
-```
+## 📄 License
 
-Complete the sign-in process using an available authentication method.
+See the repository for the applicable license.
 
-### 3. Register the Date-Time MCP Server
+---
 
-Register the local server using:
+Built with Python, FastMCP, and the Model Context Protocol.
 
-```powershell
-codex mcp add datetime_mcp -- "PATH_TO_UV_EXE" run --directory "PATH_TO_DATETIME_MCP" fastmcp run server.py --transport stdio
-```
-
-Replace:
-
-- `PATH_TO_UV_EXE` with the absolute path to your `uv.exe` executable.
-- `PATH_TO_DATETIME_MCP` with the absolute path to the Date-Time MCP project directory.
-
-You can find the `uv.exe` location using:
-
-```powershell
-(Get-Command uv).Source
-```
-
-### 4. Verify MCP Connection
-
-```bash
-codex mcp list
-```
-
-The registered `datetime_mcp` server should appear in the list.
-
-To inspect its configuration:
-
-```bash
-codex mcp get datetime_mcp
-```
-
-### 5. Test the Tools in Codex
-
-Start Codex:
-
-```bash
-codex
-```
-
-Try prompts such as:
-
-```text
-Use the datetime MCP server to get the current date and time in Asia/Kolkata.
-```
-
-```text
-Calculate the date 45 days from today.
-```
-
-```text
-Find the date and time 72 hours from now in Europe/Berlin.
-```
-
-```text
-Parse "next Monday at 10 AM" into a datetime.
-```
-
-Codex can discover and invoke the tools exposed by the connected MCP server.
-
-## 💻 ChatGPT for Windows
-
-Download:
-
-https://chatgpt.com/download/
-
-ChatGPT can assist with:
-
-- Understanding the project architecture.
-- Learning Python datetime and timezone operations.
-- Understanding FastMCP implementation.
-- Reviewing service and utility classes.
-- Debugging date-time calculation errors.
-- Writing and improving tests.
-- Designing integrations with other MCP servers.
-
-**Note:** Installing the ChatGPT Windows application does not automatically connect it to this local MCP server. The Codex integration described above is configured separately.
-
-## 🔗 Integration with Other MCP Servers
-
-The Date-Time MCP server is designed as a reusable utility service.
-
-It can be integrated with other MCP servers that need date-time calculations.
-
-| MCP Server | Possible Usage |
-|---|---|
-| Gmail MCP | Date-based email searches, relative date filters, and email summaries |
-| Google Calendar MCP | Event date calculations, timezone conversions, and scheduling |
-| Reminder MCP | Reminder dates, recurring schedules, and notification timing |
-| Task Management MCP | Due dates, deadlines, and task duration calculations |
-| Personal Assistant | Current date-time retrieval and natural-language date interpretation |
-
-### Example: Gmail MCP Integration
-
-A user asks:
-
-```text
-Find emails received in the previous 7 days.
-```
-
-Possible workflow:
-
-```text
-                AI Assistant
-                     |
-                     v
-              Date-Time MCP
-                     |
-                     v
-             get_previous_n_days
-                     |
-                     v
-             Date Range Values
-                     |
-                     v
-                 Gmail MCP
-                     |
-                     v
-              Search Emails
-                     |
-                     v
-                AI Response
-```
-
-The Date-Time MCP calculates the relevant dates, while the Gmail MCP performs the actual email search.
-
-### Example: Google Calendar MCP Integration
-
-A user asks:
-
-```text
-Schedule a meeting 3 days from now at 10
+Maintained by [@satyamnewale](https://github.com/satyamnewale).
